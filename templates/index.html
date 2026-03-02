@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="row align-items-center" style="min-height: 60vh;">
+    <div class="col-md-8 mx-auto text-center">
+        <h1 class="display-4 fw-bold">Welcome to WebEditor</h1>
+        <p class="lead text-muted mb-4">A simple, secure place to write, edit, and keep your personal notes safe from
+            prying eyes.</p>
+        <div>
+            <!-- Calls flask endpoints smoothly via url_for -->
+            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg me-2">Get Started</a>
+            <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg">Login</a>
+        </div>
+    </div>
+</div>
+{% endblock %}
