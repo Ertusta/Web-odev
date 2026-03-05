@@ -4,24 +4,25 @@
 <div class="row justify-content-center">
     <div class="col-md-10">
         <div class="card shadow-sm">
-            <div class="card-header bg-white">
-                <!-- Ternary condition checks if note parameter is passed, identifying edit vs create mode -->
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
                 <h4 class="mb-0">{% if note %}Edit Note{% else %}New Note{% endif %}</h4>
+                
             </div>
             <div class="card-body">
-                <form method="POST">
+                <form method="POST" id="note-form">
                     <div class="mb-3">
                         <label for="title" class="form-label">Note Title</label>
-                        <!-- Reusing values if they exist, suitable for Editing -->
                         <input type="text" class="form-control" id="title" name="title"
                             value="{{ note.title if note else '' }}" required>
                     </div>
+                    
                     <div class="mb-3">
-                        <label for="content" class="form-label">Content</label>
-                        <!-- A textarea without rich text editing keeps it functional, clean and practical -->
-                        <textarea class="form-control" id="content" name="content" rows="15"
-                            required>{{ note.content if note else '' }}</textarea>
+                        <label class="form-label">Content</label>
+                        <textarea name="content" id="content" style="display:none;"></textarea>
+                        
+                        <div id="editor" style="height: 500px; width: 100%; border: 1px solid #ced4da; border-radius: 4px;">{{ note.content if note else '' }}</div>
                     </div>
+
                     <div class="d-flex justify-content-between">
                         <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
                         <button type="submit" class="btn btn-success">Save Note</button>
@@ -31,4 +32,28 @@
         </div>
     </div>
 </div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/ace.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/keybinding-vim.js"></script>
+
+<script>
+
+    var editor = ace.edit("editor");
+    editor.setTheme("ace/theme/kuranai"); 
+    editor.session.setMode("ace/mode/text");
+    
+    
+    editor.setKeyboardHandler("ace/keyboard/vim");
+
+    
+    var form = document.getElementById('note-form');
+    var contentInput = document.getElementById('content');
+
+    form.onsubmit = function() {
+        contentInput.value = editor.getValue();
+    };
+
+    
+    editor.focus();
+</script>
 {% endblock %}
