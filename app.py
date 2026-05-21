@@ -1,6 +1,6 @@
 import os
 from datetime import datetime
-from flask import Flask, render_template, request, redirect, url_for, flash, abort
+from flask import Flask, render_template, request, redirect, url_for, flash, abort, Request
 from flask_sqlalchemy import SQLAlchemy
 from flask_login import LoginManager, UserMixin, login_user, login_required, logout_user, current_user
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -11,6 +11,12 @@ app.config['SECRET_KEY'] = 'a-super-secret-key-for-development-only'
 # Use SQLite for database, file will be created in an 'instance' folder by default
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///notes.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
+# Allow up to 16MB payloads (critical for Base64 embedded images in notes)
+app.config['MAX_CONTENT_LENGTH'] = 16 * 1024 * 1024
+# Set individual form field memory limit to 16MB (crucial for URL-encoded Base64 forms)
+Request.max_form_memory_size = 16 * 1024 * 1024
+
+
 
 db = SQLAlchemy(app)
 login_manager = LoginManager(app)

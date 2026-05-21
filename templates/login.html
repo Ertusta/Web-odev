@@ -1,29 +1,20 @@
 {% extends 'base.html' %}
-
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-6">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white">
-                <h4 class="mb-0">Login</h4>
-            </div>
-            <div class="card-body">
-                <form method="POST" action="{{ url_for('login') }}">
-                    <div class="mb-3">
-                        <label for="username" class="form-label">Username</label>
-                        <input type="text" class="form-control" id="username" name="username" required>
-                    </div>
-                    <div class="mb-3">
-                        <label for="password" class="form-label">Password</label>
-                        <input type="password" class="form-control" id="password" name="password" required>
-                    </div>
-                    <button type="submit" class="btn btn-primary w-100">Login</button>
-                </form>
-            </div>
-            <div class="card-footer text-center bg-white text-muted">
-                Don't have an account yet? <a href="{{ url_for('register') }}">Register here</a>
-            </div>
+<div style="max-width:400px; margin:48px auto;">
+    <h3 style="font-size:22px; font-weight:700; margin-bottom:28px;">Giriş Yap</h3>
+    <form method="POST" action="{{ url_for('login') }}">
+        <div style="margin-bottom:20px;">
+            <label class="lbl">Kullanıcı Adı</label>
+            <input type="text" class="field" name="username" required>
         </div>
-    </div>
+        <div style="margin-bottom:24px;">
+            <label class="lbl">Şifre</label>
+            <input type="password" class="field" name="password" required>
+        </div>
+        <button type="submit" class="btn-dark" style="width:100%;">Giriş</button>
+    </form>
+    <p style="text-align:center; margin-top:20px; font-size:14px; color:#888;">
+        Hesabınız yok mu? <a href="{{ url_for('register') }}" style="color:#555; font-weight:600; text-decoration:none;">Kayıt Ol</a>
+    </p>
 </div>
 {% endblock %}

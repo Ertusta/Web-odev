@@ -1,59 +1,217 @@
 {% extends 'base.html' %}
-
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-10">
-        <div class="card shadow-sm">
-            <div class="card-header bg-white d-flex justify-content-between align-items-center">
-                <h4 class="mb-0">{% if note %}Edit Note{% else %}New Note{% endif %}</h4>
-                
-            </div>
-            <div class="card-body">
-                <form method="POST" id="note-form">
-                    <div class="mb-3">
-                        <label for="title" class="form-label">Note Title</label>
-                        <input type="text" class="form-control" id="title" name="title"
-                            value="{{ note.title if note else '' }}" required>
-                    </div>
-                    
-                    <div class="mb-3">
-                        <label class="form-label">Content</label>
-                        <textarea name="content" id="content" style="display:none;"></textarea>
-                        
-                        <div id="editor" style="height: 500px; width: 100%; border: 1px solid #ced4da; border-radius: 4px;">{{ note.content if note else '' }}</div>
-                    </div>
+<div id="editorCard">
+    <form method="POST" id="noteForm">
+        <!-- Title -->
+        <input type="text" id="title" name="title" value="{{ note.title if note else '' }}" placeholder="Başlık"
+            required style="width:100%; border:none; border-bottom:1.5px solid #eee; border-radius:0; font-size:24px; font-weight:700; padding:0 0 14px; margin-bottom:20px; color:#111; outline:none; background:transparent;">
 
-                    <div class="d-flex justify-content-between">
-                        <a href="{{ url_for('dashboard') }}" class="btn btn-outline-secondary">Cancel</a>
-                        <button type="submit" class="btn btn-success">Save Note</button>
-                    </div>
-                </form>
+        <!-- Toolbar -->
+        <div style="display:flex; flex-wrap:wrap; gap:2px; padding:10px 0; border-top:1px solid #eee; border-bottom:1px solid #eee; margin-bottom:0; align-items:center;">
+            <button type="button" class="t" onclick="execCmd('undo')"><i class="bi bi-arrow-counterclockwise"></i></button>
+            <button type="button" class="t" onclick="execCmd('redo')"><i class="bi bi-arrow-clockwise"></i></button>
+            <span class="ts"></span>
+            <select class="tsel" onchange="execCmdVal('formatBlock',this.value);this.selectedIndex=0">
+                <option value="" disabled selected>Blok</option>
+                <option value="h1">H1</option><option value="h2">H2</option><option value="h3">H3</option>
+                <option value="h4">H4</option><option value="h5">H5</option><option value="h6">H6</option>
+                <option value="p">Paragraf</option>
+            </select>
+            <select class="tsel" onchange="changeFontName(this.value);this.selectedIndex=0">
+                <option value="" disabled selected>Font</option>
+                <option value="Arial">Arial</option><option value="Verdana">Verdana</option>
+                <option value="Times New Roman">Times New Roman</option><option value="Georgia">Georgia</option>
+                <option value="Courier New">Courier New</option><option value="Trebuchet MS">Trebuchet MS</option>
+            </select>
+            <select class="tsel" onchange="execCmdVal('fontSize',this.value);this.selectedIndex=0">
+                <option value="" disabled selected>Boyut</option>
+                <option value="1">8</option><option value="2">10</option><option value="3">12</option>
+                <option value="4">14</option><option value="5">18</option><option value="6">24</option><option value="7">36</option>
+            </select>
+            <select class="tsel" onchange="setLineHeight(this.value);this.selectedIndex=0">
+                <option value="" disabled selected>Aralık</option>
+                <option value="1">1.0</option><option value="1.5">1.5</option><option value="2">2.0</option><option value="2.5">2.5</option>
+            </select>
+            <span class="ts"></span>
+            <button type="button" class="t" onclick="execCmd('bold')"><b>B</b></button>
+            <button type="button" class="t" onclick="execCmd('italic')"><i>I</i></button>
+            <button type="button" class="t" onclick="execCmd('underline')"><u>U</u></button>
+            <button type="button" class="t" onclick="execCmd('strikeThrough')"><s>S</s></button>
+            <button type="button" class="t" onclick="execCmd('subscript')" style="font-size:11px">x₂</button>
+            <button type="button" class="t" onclick="execCmd('superscript')" style="font-size:11px">x²</button>
+            <span class="ts"></span>
+            <label class="t tc"><span style="font-weight:700">A</span><input type="color" value="#000000" onchange="execCmdVal('foreColor',this.value)"></label>
+            <label class="t tc"><i class="bi bi-highlighter"></i><input type="color" value="#ffff00" onchange="execCmdVal('hiliteColor',this.value)"></label>
+            <span class="ts"></span>
+            <button type="button" class="t" onclick="execCmd('justifyLeft')"><i class="bi bi-text-left"></i></button>
+            <button type="button" class="t" onclick="execCmd('justifyCenter')"><i class="bi bi-text-center"></i></button>
+            <button type="button" class="t" onclick="execCmd('justifyRight')"><i class="bi bi-text-right"></i></button>
+            <button type="button" class="t" onclick="execCmd('justifyFull')"><i class="bi bi-justify"></i></button>
+            <span class="ts"></span>
+            <button type="button" class="t" onclick="execCmd('insertUnorderedList')"><i class="bi bi-list-ul"></i></button>
+            <button type="button" class="t" onclick="execCmd('insertOrderedList')"><i class="bi bi-list-ol"></i></button>
+            <button type="button" class="t" onclick="execCmd('outdent')"><i class="bi bi-text-indent-right"></i></button>
+            <button type="button" class="t" onclick="execCmd('indent')"><i class="bi bi-text-indent-left"></i></button>
+            <span class="ts"></span>
+            <button type="button" class="t" onclick="execCmdVal('formatBlock','blockquote')"><i class="bi bi-blockquote-left"></i></button>
+            <button type="button" class="t" onclick="execCmd('insertHorizontalRule')"><i class="bi bi-dash-lg"></i></button>
+            <button type="button" class="t" onclick="insertLink()"><i class="bi bi-link-45deg"></i></button>
+            <button type="button" class="t" onclick="execCmd('unlink')"><i class="bi bi-link"></i></button>
+            <button type="button" class="t" onclick="insertImage()"><i class="bi bi-image"></i></button>
+            <button type="button" class="t" onclick="insertVideo()"><i class="bi bi-camera-video"></i></button>
+            <button type="button" class="t" onclick="insertTable()"><i class="bi bi-table"></i></button>
+            <button type="button" class="t" onclick="insertCode()"><i class="bi bi-code-slash"></i></button>
+            <span class="ts"></span>
+            <button type="button" class="t" onclick="toggleCharPanel()"><i class="bi bi-type"></i></button>
+            <button type="button" class="t" onclick="execCmd('removeFormat')"><i class="bi bi-eraser"></i></button>
+            <button type="button" class="t" onclick="findAndReplace()"><i class="bi bi-search"></i></button>
+            <button type="button" class="t" onclick="toggleSource()" id="srcToggleBtn"><i class="bi bi-code"></i></button>
+            <button type="button" class="t" onclick="printEditor()"><i class="bi bi-printer"></i></button>
+            <button type="button" class="t" onclick="toggleFullscreen()" id="fullscreenBtn"><i class="bi bi-arrows-fullscreen"></i></button>
+        </div>
+
+        <!-- Char panel -->
+        <div id="charPanel" style="display:none; padding:10px 0; border-bottom:1px solid #eee;">
+            <div id="charGrid" style="display:flex; flex-wrap:wrap; gap:4px;"></div>
+        </div>
+        <!-- Find/Replace -->
+        <div id="findReplacePanel" style="display:none; padding:10px 0; border-bottom:1px solid #eee; gap:8px; align-items:center; flex-wrap:wrap;">
+            <input type="text" id="findInput" placeholder="Bul..." class="field" style="width:160px; padding:8px 12px; font-size:14px;">
+            <input type="text" id="replaceInput" placeholder="Değiştir..." class="field" style="width:160px; padding:8px 12px; font-size:14px;">
+            <button type="button" class="btn-ghost" style="padding:8px 14px; font-size:13px;" onclick="doFind()">Bul</button>
+            <button type="button" class="btn-ghost" style="padding:8px 14px; font-size:13px;" onclick="doReplace()">Değiştir</button>
+            <button type="button" class="btn-ghost" style="padding:8px 14px; font-size:13px;" onclick="doReplaceAll()">Tümü</button>
+            <button type="button" onclick="closeFindReplace()" style="background:none; border:none; cursor:pointer; color:#aaa; font-size:18px; padding:0 6px;">×</button>
+        </div>
+
+        <!-- Editor -->
+        <div id="editor" contenteditable="true" style="min-height:400px; max-height:600px; padding:20px 0; outline:none; font-size:16px; line-height:1.8; color:#222; overflow-y:auto;">{{ note.content|safe if note else '' }}</div>
+        <textarea id="sourceEditor" style="display:none; width:100%; min-height:400px; max-height:600px; padding:20px 0; background:#111; color:#888; font-family:monospace; font-size:14px; line-height:1.7; border:none; outline:none; resize:none;"></textarea>
+        <input type="hidden" name="content" id="contentHidden">
+
+        <!-- Footer -->
+        <div style="display:flex; justify-content:space-between; align-items:center; padding:16px 0 0; border-top:1px solid #eee;">
+            <span style="font-size:13px; color:#bbb;" id="countBar">0 kelime · 0 karakter</span>
+            <div style="display:flex; gap:10px;">
+                <a href="{{ url_for('dashboard') }}" class="btn-ghost" style="text-decoration:none; padding:10px 20px;">İptal</a>
+                <button type="submit" class="btn-dark" style="padding:10px 24px;">Kaydet</button>
             </div>
         </div>
-    </div>
+    </form>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/ace.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/ace/1.32.2/keybinding-vim.js"></script>
+<style>
+    .t {
+        width: 32px; height: 32px;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: none; background: none; border-radius: 6px;
+        color: #555; font-size: 14px; cursor: pointer; padding: 0;
+    }
+    .ts { width: 1px; height: 18px; background: #e8e8e8; margin: 0 6px; }
+    .tsel {
+        height: 32px; border: 1px solid #e5e5e5; border-radius: 6px;
+        padding: 0 8px; font-size: 13px; color: #555; background: #fff; cursor: pointer; outline: none;
+    }
+    .tc { position: relative; cursor: pointer; font-size: 14px; }
+    .tc input[type="color"] {
+        position: absolute; bottom: 1px; left: 4px; width: 24px; height: 3px;
+        padding: 0; border: none; cursor: pointer;
+    }
+    .tc input::-webkit-color-swatch-wrapper { padding: 0; }
+    .tc input::-webkit-color-swatch { border: none; border-radius: 1px; }
+
+    #editor blockquote { border-left: 3px solid #ddd; margin: 12px 0; padding: 10px 18px; color: #666; }
+    #editor pre { background: #111; color: #aaa; padding: 16px 20px; border-radius: 8px; font-family: monospace; font-size: 14px; overflow-x: auto; white-space: pre-wrap; }
+    #editor img { max-width: 100%; height: auto; border-radius: 6px; margin: 10px 0; }
+    #editor hr { border: none; border-top: 1.5px solid #eee; margin: 20px 0; }
+    #editor table { border-collapse: collapse; width: 100%; margin: 12px 0; }
+    #editor td, #editor th { border: 1px solid #ddd; padding: 10px 14px; }
+    #editor th { background: #f8f8f8; font-weight: 600; }
+    #editor iframe { max-width: 100%; border-radius: 8px; margin: 10px 0; }
+    #editor a { color: #555; }
+    #editor:empty::before { content: 'Yazmaya başlayın...'; color: #ccc; pointer-events: none; }
+
+    #charGrid button {
+        width: 32px; height: 32px; border: 1px solid #eee; background: #fff;
+        border-radius: 6px; cursor: pointer; font-size: 16px; display: flex;
+        align-items: center; justify-content: center; color: #444;
+    }
+
+    .fs { position: fixed !important; inset: 0; z-index: 9999; background: #fff; overflow-y: auto; padding: 32px 48px; }
+    .fs #editor, .fs #sourceEditor { max-height: none; }
+</style>
 
 <script>
+var editorEl = document.getElementById('editor');
+function execCmd(c) { document.execCommand(c, false, null); editorEl.focus(); uc(); }
+function execCmdVal(c, v) { document.execCommand(c, false, v); editorEl.focus(); uc(); }
+function changeFontName(f) { document.execCommand('fontName', false, f); editorEl.focus(); }
+function setLineHeight(v) {
+    var s = window.getSelection(); if (!s.rangeCount) return;
+    var p = s.getRangeAt(0).commonAncestorContainer; if (p.nodeType === 3) p = p.parentNode;
+    var b = p.closest('p,div,h1,h2,h3,h4,h5,h6,li,blockquote');
+    if (b && editorEl.contains(b)) b.style.lineHeight = v; else editorEl.style.lineHeight = v;
+    editorEl.focus();
+}
+function insertLink() { var u = prompt('URL:', 'https://'); if (u) document.execCommand('createLink', false, u); editorEl.focus(); }
+function insertImage() { var u = prompt('Resim URL:', 'https://'); if (u) document.execCommand('insertImage', false, u); editorEl.focus(); uc(); }
+function insertVideo() {
+    var u = prompt('Video embed URL:', 'https://www.youtube.com/embed/');
+    if (u) document.execCommand('insertHTML', false, '<iframe width="560" height="315" src="' + u + '" frameborder="0" allowfullscreen></iframe><br>');
+    editorEl.focus();
+}
+function insertTable() {
+    var r = prompt('Satır:', '3'), c = prompt('Sütun:', '3'); if (!r || !c) return; r = +r; c = +c; if (r < 1 || c < 1) return;
+    var h = '<table><tbody><tr>'; for (var i = 0; i < c; i++) h += '<th>Başlık</th>'; h += '</tr>';
+    for (var j = 1; j < r; j++) { h += '<tr>'; for (var k = 0; k < c; k++) h += '<td>&nbsp;</td>'; h += '</tr>'; }
+    h += '</tbody></table><br>'; document.execCommand('insertHTML', false, h); editorEl.focus();
+}
+function insertCode() {
+    var c = prompt('Kod:'); if (c) { var e = c.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    document.execCommand('insertHTML', false, '<pre>' + e + '</pre><br>'); } editorEl.focus();
+}
 
-    var editor = ace.edit("editor");
-    editor.setTheme("ace/theme/kuranai"); 
-    editor.session.setMode("ace/mode/text");
-    
-    
-    editor.setKeyboardHandler("ace/keyboard/vim");
+var chars = ['©','®','™','€','£','¥','¢','§','¶','†','‡','•','…','°','±','×','÷','≠','≈','≤','≥','∞','√','∑','∏','∫','Δ','Ω','π','µ','α','β','γ','←','→','↑','↓','↔','⇒','⇔','♠','♣','♥','♦','★','☆','✓','✗','½','¼','¾','¹','²','³','—','–','«','»','¿','¡'];
+(function () {
+    var g = document.getElementById('charGrid');
+    chars.forEach(function (ch) {
+        var b = document.createElement('button'); b.type = 'button'; b.textContent = ch;
+        b.onclick = function () { editorEl.focus(); document.execCommand('insertText', false, ch); uc(); };
+        g.appendChild(b);
+    });
+})();
+function toggleCharPanel() { var p = document.getElementById('charPanel'); p.style.display = p.style.display === 'none' ? 'block' : 'none'; }
 
-    
-    var form = document.getElementById('note-form');
-    var contentInput = document.getElementById('content');
+function findAndReplace() { var p = document.getElementById('findReplacePanel'); p.style.display = p.style.display === 'none' ? 'flex' : 'none'; if (p.style.display === 'flex') document.getElementById('findInput').focus(); }
+function closeFindReplace() { document.getElementById('findReplacePanel').style.display = 'none'; }
+function doFind() { var t = document.getElementById('findInput').value; if (t) { editorEl.focus(); window.find(t, false, false, true, false, true, false); } }
+function doReplace() { var f = document.getElementById('findInput').value, r = document.getElementById('replaceInput').value; if (f) { editorEl.focus(); if (window.find(f, false, false, true, false, true, false)) document.execCommand('insertText', false, r); uc(); } }
+function doReplaceAll() { var f = document.getElementById('findInput').value, r = document.getElementById('replaceInput').value; if (!f) return; editorEl.focus(); var n = 0; while (window.find(f, false, false, true, false, true, false)) { document.execCommand('insertText', false, r); n++; if (n > 5000) break; } if (n) alert(n + ' değiştirildi.'); uc(); }
 
-    form.onsubmit = function() {
-        contentInput.value = editor.getValue();
-    };
+var isSrc = false;
+function toggleSource() {
+    var s = document.getElementById('sourceEditor'), b = document.getElementById('srcToggleBtn');
+    if (!isSrc) { s.value = editorEl.innerHTML; editorEl.style.display = 'none'; s.style.display = 'block'; isSrc = true; b.style.background = '#eee'; }
+    else { editorEl.innerHTML = s.value; s.style.display = 'none'; editorEl.style.display = 'block'; isSrc = false; b.style.background = ''; uc(); }
+}
+var isFS = false;
+function toggleFullscreen() {
+    var c = document.getElementById('editorCard'), b = document.getElementById('fullscreenBtn');
+    if (!isFS) { c.classList.add('fs'); b.innerHTML = '<i class="bi bi-fullscreen-exit"></i>'; isFS = true; }
+    else { c.classList.remove('fs'); b.innerHTML = '<i class="bi bi-arrows-fullscreen"></i>'; isFS = false; }
+}
+function printEditor() { var w = window.open('', '_blank'); w.document.write('<html><head><title>Yazdır</title><style>body{font-family:Inter,sans-serif;padding:2rem;line-height:1.8;color:#333;}</style></head><body>' + editorEl.innerHTML + '</body></html>'); w.document.close(); w.print(); w.close(); }
+function uc() {
+    var t = editorEl.innerText || '', ch = t.length, w = t.trim() === '' ? 0 : t.trim().split(/\s+/).length;
+    document.getElementById('countBar').textContent = w + ' kelime · ' + ch + ' karakter';
+}
 
-    
-    editor.focus();
+editorEl.addEventListener('keydown', function (e) { if (e.key === 'Tab') { e.preventDefault(); document.execCommand('insertHTML', false, '&emsp;'); } });
+editorEl.addEventListener('dragover', function (e) { e.preventDefault(); });
+editorEl.addEventListener('drop', function (e) { e.preventDefault(); var f = e.dataTransfer.files; for (var i = 0; i < f.length; i++) { if (f[i].type.startsWith('image/')) { var r = new FileReader(); r.onload = function (ev) { document.execCommand('insertImage', false, ev.target.result); }; r.readAsDataURL(f[i]); } } });
+editorEl.addEventListener('input', uc);
+editorEl.addEventListener('keydown', function (e) { if (e.ctrlKey || e.metaKey) { switch (e.key.toLowerCase()) { case 's': e.preventDefault(); document.getElementById('noteForm').requestSubmit(); break; case 'k': e.preventDefault(); insertLink(); break; case 'h': e.preventDefault(); findAndReplace(); break; } } if (e.key === 'Escape' && isFS) toggleFullscreen(); });
+document.getElementById('noteForm').addEventListener('submit', function () { if (isSrc) editorEl.innerHTML = document.getElementById('sourceEditor').value; document.getElementById('contentHidden').value = editorEl.innerHTML; });
+uc();
 </script>
 {% endblock %}

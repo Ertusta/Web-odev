@@ -1,16 +1,11 @@
 {% extends 'base.html' %}
-
 {% block content %}
-<div class="row align-items-center" style="min-height: 60vh;">
-    <div class="col-md-8 mx-auto text-center">
-        <h1 class="display-4 fw-bold">Welcome to WebEditor</h1>
-        <p class="lead text-muted mb-4">A simple, secure place to write, edit, and keep your personal notes safe from
-            prying eyes.</p>
-        <div>
-            <!-- Calls flask endpoints smoothly via url_for -->
-            <a href="{{ url_for('register') }}" class="btn btn-primary btn-lg me-2">Get Started</a>
-            <a href="{{ url_for('login') }}" class="btn btn-outline-secondary btn-lg">Login</a>
-        </div>
+<div style="text-align:center; padding:100px 0 60px;">
+    <h1 style="font-size:32px; font-weight:700; color:#111; margin-bottom:12px; letter-spacing:-0.5px;">Kişisel Not Defteriniz</h1>
+    <p style="font-size:16px; color:#888; margin-bottom:32px; max-width:440px; margin-left:auto; margin-right:auto; line-height:1.6;">Notlarınızı güvenle yazın, düzenleyin ve saklayın.</p>
+    <div style="display:flex; gap:12px; justify-content:center;">
+        <a href="{{ url_for('register') }}" class="btn-dark" style="text-decoration:none;">Başla</a>
+        <a href="{{ url_for('login') }}" class="btn-ghost" style="text-decoration:none;">Giriş Yap</a>
     </div>
 </div>
 {% endblock %}
